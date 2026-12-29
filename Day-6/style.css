@@ -1,0 +1,35 @@
+#studentform{
+    color: olive;
+    font-family: Georgia, 'Times New Roman', Times, serif;
+    font-family: 50px;
+    text-align: center;
+    font-size: 35px;
+}
+
+h1{
+    display: flex;
+    text-align: center;
+    justify-content: center;
+    align-items: center;
+    font-size: 50px;
+    background-color:beige;
+}
+
+h2{
+    font-style: italic;
+    text-align: center;
+    font-size: 45px;
+}
+
+body{
+    background-color: paleturquoise;
+}
+
+button{
+    font-size: 25px;
+    font-family: 'Times New Roman', Times, serif;
+}
+
+.id{
+    font-size: 30px;
+}

@@ -1,0 +1,174 @@
+/* /* h1{
+     color:green;
+    font-size: 25px;
+     font-family: cursive;
+    }
+
+p{
+    color:blue;
+    font-family: Georgia, 'Times New Roman', Times, serif;
+    font-size: 45px;
+}
+    
+   .heading2{
+    color:palevioletred;
+    font-size: 40px;
+    background-color: darkgray;
+    .playwrite-de-la-guides-regular {
+  font-family: "Playwrite DE LA Guides", cursive;
+  font-weight: 400;
+  font-style: normal;
+}
+}
+
+p1{
+    color: blue;
+    font-family: "Playwrite DE LA Guides", cursive;
+  font-weight: 400;
+  font-style: normal;
+}
+
+ */
+
+
+ /* .box1{
+    height: 100px;
+    width: 400px;
+    background-color:orange;
+ }
+
+ .box2{
+    height: 100px;
+    width: 400px;
+    background-color:white;
+  background-image: url(../pngtree-ashoka-chakram-png-image_9126559.png);
+  background-position: center;
+  background-size: 100px;
+  background-repeat: no-repeat;
+background-color:white;
+ }
+
+ .box3{
+    height: 100px;
+    width: 400px;
+    background-color:green;
+ }
+ */
+   
+    
+
+
+
+
+
+
+     /* .container{
+        width: 1000px;
+        height:1000px;
+        background-color: pink;
+        padding: 25px 100px 0px 25px;
+        margin: 100px 100px 50px 50px;
+        border: 10px solid black ;
+        border-radius: 25px;
+      
+     }
+
+     img{
+      height: 500px;
+      width: 250px;
+     }
+
+     p{
+font-family: Georgia, 'Times New Roman', Times, serif;
+font-weight: normal;
+     } */
+/* 
+     .btn{
+      background-color: pink;
+      color: white;
+      padding: 10px 25px;
+      border: none;
+      cursor: pointer;
+
+     }
+
+     .btn:hover{
+      background-color: green;
+     }
+
+     .btn:active{
+      background-color: red;
+     }
+
+     image{
+
+      width: 200px;
+      height: 100px;
+     }
+
+      */ 
+
+header{
+   display: flex;
+}
+
+img{
+ height: 250px;
+ width: 500px;
+}
+
+.title{
+display: flex;
+flex-direction: column;
+}
+
+      .parent{
+         display: flex;
+         flex-direction: row;
+         background-color: green;
+         margin-bottom: 500px;
+      }
+
+.box1{
+   height: 500px;
+   width: 25%;
+   background-color:pink;
+   color: white;
+}
+
+
+
+.box2{
+   height: 500px;
+   width: 50%;
+   background-color:white;
+
+}
+
+.box3{
+   height: 500px;
+   width: 25%;
+   background-color:blue;
+}
+
+
+p{
+   font-size: 15px;
+   font-family: Georgia, 'Times New Roman', Times, serif;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

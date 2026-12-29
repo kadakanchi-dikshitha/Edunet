@@ -1,0 +1,104 @@
+
+ <!DOCTYPE html>
+ <html lang="en">
+ <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+ </head>
+ <body>
+    <h1>Calculator</h1>
+    <pre>
+    Enter First Number
+    <input type="text" id="fnum">
+
+    Enter Second Number
+    <input type="text" id="snum">
+
+    <button onclick="add()">sum</button>
+    <p id="result"></p>
+    </pre>
+
+
+    <script>
+        function add(){
+     let  a=document.getElementById("fnum").value;
+      let  b=document.getElementById("snum").value;
+      let c=Number(a)+Number(b);
+      document.getElementById("result").innerHTML="Sum of two numbers:"+c
+        }
+    </script>
+
+     <pre>
+    Enter First Number
+    <input type="text" id="fnum">
+
+    Enter Second Number
+    <input type="text" id="snum">
+
+
+    <button onclick="subtract()">sub</button>
+    <p id="result1"></p>
+    </pre>
+
+
+    <script>
+        function subtract(){
+     let  a=document.getElementById("fnum").value;
+      let  b=document.getElementById("snum").value;
+      let c=Number(a)-Number(b);
+      document.getElementById("result1").innerHTML="Subtraction of two numbers:"+c
+        }
+
+     </script>
+
+    <pre>
+    Enter First Number
+    <input type="text" id="fnum">
+
+    Enter Second Number
+    <input type="text" id="snum">
+
+
+    <button onclick="Multiply()">Mult</button>
+    <p id="result2"></p>
+    </pre>
+
+
+    <script>
+        function Multiply(){
+     let  a=document.getElementById("fnum").value;
+      let  b=document.getElementById("snum").value;
+      let c=Number(a)*Number(b);
+      document.getElementById("result2").innerHTML="Multiplication of two numbers:"+c
+        }
+
+     </script>
+    
+      <pre>
+    Enter First Number
+    <input type="text" id="fnum">
+
+     Enter Second Number
+    <input type="text" id="snum">
+
+
+    <button onclick="Divide()">div</button>
+    <p id="result3"></p>
+    </pre>
+
+
+    <script>
+        function Divide(){
+     let  a=document.getElementById("fnum").value;
+      let  b=document.getElementById("snum").value;
+      let c=Number(a)/Number(b);
+      document.getElementById("result3").innerHTML="Division of two numbers:"+c
+        }
+
+     </script>
+
+
+
+ </body>
+ </html>

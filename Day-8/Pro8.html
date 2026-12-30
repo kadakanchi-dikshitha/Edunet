@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f4">
+  <meta name="description" content="AccessAble is a privacy-first, browser-based Indian Sign Language communication workspace.">
+  <title>AccessAble — Sign, understood</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #18251f;
+      --muted: #758078;
+      --paper: #f6f7f4;
+      --white: #fff;
+      --line: #e7ebe6;
+      --green: #196b50;
+      --green-dark: #12533e;
+      --mint: #e9f4ee;
+      --lime: #c7f06a;
+      --orange: #ed895f;
+      --shadow: 0 18px 55px rgba(27, 48, 37, .075);
+      font-family: Inter, "Aptos", "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { min-width: 340px; margin: 0; background: var(--paper); color: var(--ink); }
+    button, input, select, textarea { font: inherit; }
+    button { color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 3px solid rgba(25, 107, 80, .35); outline-offset: 3px;
+    }
+    .shell { width: min(1400px, calc(100% - 64px)); margin: 0 auto; }
+    .topbar { display: flex; height: 76px; align-items: center; justify-content: space-between; border-bottom: 1px solid #e8ebe7; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 850; letter-spacing: -.055em; }
+    .brand-mark { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 12px; background: var(--green); color: var(--lime); }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .brand small { display: block; margin-top: 2px; color: #89938d; font-size: 9px; font-weight: 650; letter-spacing: .02em; }
+    .nav { display: flex; align-items: center; gap: 7px; }
+    .nav-link { padding: 10px 13px; border: 0; border-radius: 9px; background: transparent; color: #68766d; cursor: pointer; font-size: 12px; font-weight: 680; }
+    .nav-link:hover, .nav-link.active { background: var(--mint); color: var(--green); }
+    .privacy-pill { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid #e4e9e4; border-radius: 999px; background: #fff; color: #5f7166; font-size: 10px; font-weight: 700; }
+    .privacy-pill svg { width: 14px; height: 14px; color: var(--green); }
+    .hero { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding: 31px 0 24px; }
+    .eyebrow { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--green); font-size: 9px; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; }
+    .eyebrow::before { width: 19px; height: 1px; background: var(--orange); content: ""; }
+    h1 { margin: 0; font-size: clamp(28px, 3vw, 39px); font-weight: 730; letter-spacing: -.055em; line-height: 1.12; }
+    h1 span { color: var(--green); }
+    .hero-copy { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    .language-control { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .language-control label { color: #818d84; font-size: 10px; font-weight: 700; }
+    .language-control select { max-width: 132px; border: 0; background: transparent; color: var(--ink); font-size: 11px; font-weight: 720; cursor: pointer; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(320px, .9fr); gap: 19px; align-items: stretch; }
+    .card { border: 1px solid #e8ebe7; border-radius: 17px; background: var(--white); box-shadow: 0 5px 20px rgba(33, 51, 40, .035); }
+    .camera-card { overflow: hidden; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 19px; border-bottom: 1px solid #eef0ed; }
+    .card-head h2, .conversation-head h2 { margin: 0; font-size: 13px; font-weight: 780; letter-spacing: -.015em; }
+    .card-sub { margin: 4px 0 0; color: #879189; font-size: 10px; }
+    .live-state { display: flex; align-items: center; gap: 7px; color: #829087; font-size: 10px; font-weight: 700; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #b8c1ba; }
+    .live-state.on { color: var(--green); }
+    .live-state.on .live-dot { background: #36a777; box-shadow: 0 0 0 4px #e7f5ed; animation: pulse 1.8s infinite; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(54, 167, 119, .08); } }
+    .camera-stage { position: relative; display: grid; min-height: 360px; aspect-ratio: 16 / 8.7; place-items: center; overflow: hidden; background: #17231e; }
+    .camera-stage video, .camera-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .camera-stage video { display: none; }
+    .camera-stage.active video { display: block; }
+    .camera-stage.active .camera-placeholder { display: none; }
+    .camera-stage canvas { z-index: 2; pointer-events: none; }
+    .camera-placeholder { position: relative; z-index: 1; display: grid; justify-items: center; max-width: 330px; padding: 24px; color: #d8e0da; text-align: center; }
+    .camera-icon { display: grid; width: 54px; height: 54px; margin-bottom: 15px; place-items: center; border: 1px solid rgba(222, 241, 229, .18); border-radius: 17px; background: rgba(255, 255, 255, .065); color: #c8f18c; }
+    .camera-icon svg { width: 24px; height: 24px; }
+    .camera-placeholder strong { font-size: 15px; font-weight: 690; }
+    .camera-placeholder p { margin: 8px 0 0; color: #aab6ae; font-size: 11px; line-height: 1.65; }
+    .camera-overlay-top { position: absolute; z-index: 3; top: 14px; right: 15px; left: 15px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+    .overlay-tag { display: inline-flex; align-items: center; gap: 6px; padding: 7px 9px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; background: rgba(12, 22, 17, .57); color: #f0f5f1; font-size: 9px; font-weight: 680; backdrop-filter: blur(10px); }
+    .overlay-tag svg { width: 13px; height: 13px; color: #c8f18c; }
+    .confidence-tag { color: #c7f06a; }
+    .camera-bottom { position: absolute; z-index: 3; right: 15px; bottom: 14px; left: 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .camera-hint { color: #eef4ef; font-size: 10px; text-shadow: 0 1px 4px #000; }
+    .icon-button { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; background: rgba(16, 26, 20, .62); color: white; cursor: pointer; }
+    .icon-button svg { width: 15px; height: 15px; }
+    .metrics { display: grid; grid-template-columns: repeat(5, 1fr); padding: 13px 17px; border-bottom: 1px solid #eef0ed; }
+    .metric { padding: 0 11px; border-right: 1px solid #eff1ee; }
+    .metric:first-child { padding-left: 1px; }
+    .metric:last-child { border: 0; }
+    .metric-label { display: flex; align-items: center; gap: 5px; color: #89938c; font-size: 9px; }
+    .metric-label svg { width: 12px; height: 12px; }
+    .metric-value { margin-top: 5px; color: #35463b; font-size: 10px; font-weight: 730; }
+    .camera-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 16px; }
+    .action-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid #e5eae5; border-radius: 9px; background: #fff; color: #4d5a52; cursor: pointer; font-size: 10px; font-weight: 740; transition: transform .16s, background .16s, border-color .16s; }
+    .btn:hover { transform: translateY(-1px); border-color: #cad8ce; background: #f7faf7; }
+    .btn svg { width: 14px; height: 14px; }
+    .btn-primary { border-color: var(--green); background: var(--green); color: white; }
+    .btn-primary:hover { border-color: var(--green-dark); background: var(--green-dark); }
+    .btn-primary:disabled { opacity: .6; cursor: wait; transform: none; }
+    .btn-soft { border-color: transparent; background: var(--mint); color: var(--green); }
+    .privacy-note { display: flex; align-items: center; gap: 6px; color: #8a948d; font-size: 9px; }
+    .privacy-note svg { width: 13px; height: 13px; color: var(--green); }
+    .side-column { display: flex; flex-direction: column; gap: 16px; }
+    .recognition-card { flex: 1; min-height: 302px; padding: 18px; }
+    .recognition-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .recognition-top h2 { margin: 0; font-size: 13px; font-weight: 780; }
+    .clear-button { padding: 4px; border: 0; background: transparent; color: #879189; cursor: pointer; font-size: 10px; }
+    .clear-button:hover { color: var(--green); }
+    .prediction { display: flex; min-height: 112px; flex-direction: column; justify-content: center; margin: 15px 0 13px; padding: 15px; border: 1px solid #e9eeea; border-radius: 13px; background: #f8faf8; }
+    .prediction-label { display: flex; align-items: center; gap: 7px; color: #89958d; font-size: 9px; font-weight: 740; letter-spacing: .08em; text-transform: uppercase; }
+    .prediction-label span { width: 6px; height: 6px; border-radius: 50%; background: #bdc6bf; }
+    .prediction-label.recognized span { background: #38a174; }
+    .prediction-text { margin-top: 10px; color: #929c95; font-size: 19px; font-weight: 650; letter-spacing: -.04em; }
+    .prediction-text.recognized { color: var(--green); }
+    .prediction-meta { margin-top: 7px; color: #929b94; font-size: 9px; }
+    .recognized-output-label { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; color: #68756d; font-size: 10px; font-weight: 720; }
+    .recognized-output-label span { color: #a0a8a1; font-size: 9px; font-weight: 550; }
+    .output-box { width: 100%; min-height: 73px; resize: vertical; padding: 11px 12px; border: 1px solid #e8ece8; border-radius: 10px; background: white; color: #304138; font-size: 12px; line-height: 1.6; }
+    .output-box::placeholder { color: #adb6af; }
+    .output-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+    .output-actions .btn { min-height: 31px; padding: 0 9px; font-size: 9px; }
+    .conversation-card { overflow: hidden; }
+    .conversation-head { display: flex; align-items: center; justify-content: space-between; padding: 15px 17px; border-bottom: 1px solid #eef0ed; }
+    .conversation-head .card-sub { margin-top: 4px; }
+    .conversation-list { display: flex; min-height: 105px; max-height: 190px; flex-direction: column; gap: 9px; overflow-y: auto; padding: 13px 15px; }
+    .empty-conversation { display: grid; min-height: 78px; place-items: center; color: #9aa39c; font-size: 10px; text-align: center; }
+    .message { max-width: 91%; align-self: flex-end; padding: 8px 10px; border-radius: 11px 11px 3px 11px; background: var(--mint); color: #345441; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+    .message time { display: block; margin-top: 3px; color: #8b9a90; font-size: 8px; text-align: right; }
+    .speech-input { display: flex; gap: 7px; padding: 11px 13px; border-top: 1px solid #eef0ed; }
+    .speech-input input { width: 100%; min-width: 0; height: 35px; padding: 0 10px; border: 1px solid #e9ece9; border-radius: 9px; color: var(--ink); font-size: 10px; }
+    .speech-input input::placeholder { color: #a0aaa2; }
+    .speech-input .btn { width: 36px; min-width: 36px; height: 35px; min-height: 35px; padding: 0; }
+    .speech-input .btn svg { width: 15px; height: 15px; }
+    .info-strip { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; padding: 13px 15px; border: 1px solid #e5eee7; border-radius: 12px; background: #f0f6f1; color: #617468; font-size: 10px; line-height: 1.55; }
+    .info-strip svg { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 1px; color: var(--green); }
+    .info-strip strong { color: #355b43; }
+    .below-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 19px 0 36px; }
+    .mini-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 17px; }
+    .mini-card h3 { margin: 0; font-size: 11px; font-weight: 780; }
+    .mini-card p { margin: 4px 0 0; color: #849087; font-size: 9px; line-height: 1.5; }
+    .mini-icon { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border-radius: 11px; background: var(--mint); color: var(--green); }
+    .mini-icon svg { width: 17px; height: 17px; }
+    .mini-card .btn { flex: 0 0 auto; }
+    .modal-backdrop { position: fixed; z-index: 10; inset: 0; display: none; align-items: center; justify-content: center; overflow-y: auto; padding: 24px; background: rgba(18, 31, 23, .48); backdrop-filter: blur(5px); }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(570px, 100%); max-height: min(760px, calc(100vh - 48px)); overflow-y: auto; padding: 22px; border: 1px solid #e9ede9; border-radius: 17px; background: #fff; box-shadow: 0 25px 85px rgba(16, 31, 21, .24); }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+    .modal-head h2 { margin: 0; font-size: 18px; letter-spacing: -.035em; }
+    .modal-head p { margin: 6px 0 0; color: #7d8981; font-size: 10px; line-height: 1.6; }
+    .close-modal { width: 30px; height: 30px; border: 0; border-radius: 8px; background: #f1f4f1; color: #617067; cursor: pointer; font-size: 17px; }
+    .field-label { display: block; margin: 13px 0 6px; color: #536158; font-size: 10px; font-weight: 740; }
+    .field-input, .field-select { width: 100%; min-height: 39px; padding: 9px 10px; border: 1px solid #e3e9e4; border-radius: 9px; background: white; color: #304138; font-size: 11px; }
+    .field-help { margin: 6px 0 0; color: #929c95; font-size: 9px; line-height: 1.5; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin: 13px 0; color: #56645b; font-size: 10px; }
+    .check-row input { accent-color: var(--green); }
+    .train-status { margin: 12px 0; padding: 10px 12px; border-radius: 9px; background: #f2f6f2; color: #607065; font-size: 10px; line-height: 1.55; }
+    .train-progress { width: 100%; height: 6px; margin-top: 8px; overflow: hidden; border-radius: 99px; background: #dfe8e0; }
+    .train-progress span { display: block; width: 0; height: 100%; border-radius: inherit; background: #3a9c72; transition: width .15s; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .dictionary-search { width: 100%; margin-bottom: 12px; }
+    .sign-list { display: grid; gap: 8px; }
+    .sign-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border: 1px solid #ebefeb; border-radius: 10px; }
+    .sign-item strong { font-size: 11px; }
+    .sign-item p { margin: 4px 0 0; color: #89938c; font-size: 9px; line-height: 1.5; }
+    .sign-item .sign-category { color: var(--green); font-size: 9px; font-weight: 740; }
+    .sign-list-empty { padding: 24px 10px; color: #89938c; font-size: 10px; text-align: center; }
+    .toast { position: fixed; z-index: 20; right: 22px; bottom: 22px; max-width: min(380px, calc(100% - 44px)); padding: 11px 14px; border: 1px solid #dce9df; border-radius: 11px; background: white; color: #355642; box-shadow: var(--shadow); font-size: 10px; line-height: 1.5; opacity: 0; pointer-events: none; transform: translateY(8px); transition: .2s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .emergency-banner { position: fixed; z-index: 15; inset: 0 0 auto; display: none; align-items: center; justify-content: center; gap: 12px; padding: 15px 20px; background: #a62c2c; color: white; text-align: center; }
+    .emergency-banner.show { display: flex; }
+    .emergency-banner strong { font-size: 13px; }
+    .emergency-banner span { font-size: 10px; opacity: .9; }
+    .emergency-banner button { padding: 6px 9px; border: 1px solid rgba(255,255,255,.5); border-radius: 7px; background: transparent; color: white; cursor: pointer; font-size: 9px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+    @media (max-width: 900px) {
+      .shell { width: min(100% - 36px, 700px); }
+      .workspace { grid-template-columns: 1fr; }
+      .side-column { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+      .recognition-card { min-height: auto; }
+      .below-grid { margin-top: 15px; }
+      .privacy-pill { font-size: 0; gap: 0; padding: 9px; }
+      .privacy-pill svg { width: 16px; height: 16px; }
+    }
+    @media (max-width: 620px) {
+      .shell { width: calc(100% - 28px); }
+      .topbar { height: 65px; }
+      .brand { font-size: 17px; }
+      .brand small { font-size: 8px; }
+      .nav { gap: 0; }
+      .nav-link { padding: 9px 8px; font-size: 10px; }
+      .nav-link:nth-child(2) { display: none; }
+      .hero { align-items: flex-start; flex-direction: column; gap: 13px; padding: 25px 0 18px; }
+      .language-control { align-self: flex-start; }
+      .camera-stage { min-height: 245px; aspect-ratio: 4 / 3; }
+      .card-head { padding: 14px; }
+      .metrics { padding: 12px 8px; }
+      .metric { padding: 0 7px; }
+      .metric-label { gap: 3px; font-size: 8px; }
+      .metric-value { font-size: 9px; }
+      .camera-actions { align-items: flex-start; flex-direction: column; }
+      .action-group { width: 100%; }
+      .action-group .btn { flex: 1; }
+      .privacy-note { align-self: flex-end; }
+      .side-column { grid-template-columns: 1fr; gap: 12px; }
+      .recognition-card { padding: 15px; }
+      .below-grid { grid-template-columns: 1fr; gap: 10px; margin-bottom: 24px; }
+      .modal-backdrop { padding: 12px; }
+      .modal { padding: 17px; }
+      .field-row { grid-template-columns: 1fr; gap: 0; }
+      .emergency-banner { flex-wrap: wrap; gap: 6px 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell topbar">
+    <a class="brand" href="#" aria-label="AccessAble home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 11V5.8a1.6 1.6 0 0 1 3.2 0v4.1-5.3a1.6 1.6 0 0 1 3.2 0v5.3-4a1.6 1.6 0 0 1 3.2 0v5.4-2.1a1.6 1.6 0 0 1 3.2 0v5.3c0 4.1-2.7 7-6.7 7h-2c-2.1 0-3.8-.8-5.1-2.5l-3.2-4.1a1.8 1.8 0 0 1 2.8-2.2L8 15V11Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 9.2c.4-1.5 1.2-2.8 2.4-3.7M2.5 14.6c.4 1.5 1.2 2.8 2.4 3.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+      <span>AccessAble<small>ISL recognition &amp; communication</small></span>
+    </a>
+    <nav class="nav" aria-label="Main navigation">
+      <button class="nav-link active" id="nav-workspace">Workspace</button>
+      <button class="nav-link" id="nav-dictionary">Sign dictionary</button>
+      <button class="nav-link" id="nav-history">History</button>
+    </nav>
+    <div class="privacy-pill" title="Camera processing happens on this device">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 5 6v5.5c0 4.3 2.9 8 7 9.5 4.1-1.5 7-5.2 7-9.5V6l-7-3Z" stroke="currentColor" stroke-width="1.7"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Your camera stays yours
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">A little more understood</p>
+        <h1 id="page-title">Sign naturally. <span>Be understood.</span></h1>
+        <p class="hero-copy">A private, real-time communication space built around Indian Sign Language.</p>
+      </div>
+      <div class="language-control">
+        <label for="output-language">Output language</label>
+        <select id="output-language" aria-label="Output language">
+          <option value="en-IN">English</option>
+          <option value="te-IN">Telugu</option>
+          <option value="hi-IN">Hindi</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="workspace" aria-label="Sign recognition workspace">
+      <article class="card camera-card">
+        <div class="card-head">
+          <div><h2>Live sign recognition</h2><p class="card-sub">Your camera, your device, your conversation.</p></div>
+          <div class="live-state" id="live-state"><span class="live-dot"></span><span id="live-label">Camera off</span></div>
+        </div>
+        <div class="camera-stage" id="camera-stage">
+          <video id="camera-video" autoplay muted playsinline aria-label="Live camera preview"></video>
+          <canvas id="landmark-canvas" aria-hidden="true"></canvas>
+          <div class="camera-placeholder">
+            <div class="camera-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h7A2.5 2.5 0 0 1 16 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 4 16.5v-9Z" stroke="currentColor" stroke-width="1.7"/><path d="m16 10 4-2v8l-4-2v-4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></div>
+            <strong>Your conversation starts here</strong>
+            <p>Turn on your camera to see live hand, face and body landmark detection. Video is processed only in this browser.</p>
+          </div>
+          <div class="camera-overlay-top">
+            <span class="overlay-tag"><svg viewBox="0 0 24 24" fill="none"><path d="M8 11V5.8a1.6 1.6 0 0 1 3.2 0v4.1-5.3a1.6 1.6 0 0 1 3.2 0v5.3-4a1.6 1.6 0 0 1 3.2 0v5.4-2.1a1.6 1.6 0 0 1 3.2 0v5.3c0 4.1-2.7 7-6.7 7h-2c-2.1 0-3.8-.8-5.1-2.5l-3.2-4.1a1.8 1.8 0 0 1 2.8-2.2L8 15V11Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>MediaPipe landmarks</span>
+            <span class="overlay-tag confidence-tag" id="detector-status">Ready when you are</span>
+          </div>
+          <div class="camera-bottom">
+            <span class="camera-hint" id="camera-hint">Position your hands clearly in the frame</span>
+            <button class="icon-button" id="flip-camera" title="Flip preview" aria-label="Flip preview"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7h18M3 17h18M8 4 5 7l3 3m8 4 3 3-3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+        </div>
+        <div class="metrics" aria-label="Live landmark detection status">
+          <div class="metric"><div class="metric-label"><svg viewBox="0 0 24 24" fill="none"><path d="M8 11V5.8a1.6 1.6 0 0 1 3.2 0v4.1-5.3a1.6 1.6 0 0 1 3.2 0v5.3-4a1.6 1.6 0 0 1 3.2 0v5.4-2.1a1.6 1.6 0 0 1 3.2 0v5.3c0 4.1-2.7 7-6.7 7h-2c-2.1 0-3.8-.8-5.1-2.5l-3.2-4.1a1.8 1.8 0 0 1 2.8-2.2L8 15V11Z" stroke="currentColor" stroke-width="1.6"/></svg>Hands</div><div class="metric-value" id="hands-value">Waiting</div></div>
+          <div class="metric"><div class="metric-label">Face</div><div class="metric-value" id="face-value">Waiting</div></div>
+          <div class="metric"><div class="metric-label">Body pose</div><div class="metric-value" id="pose-value">Waiting</div></div>
+          <div class="metric"><div class="metric-label">Expression</div><div class="metric-value" id="expression-value">Waiting</div></div>
+          <div class="metric"><div class="metric-label">Head motion</div><div class="metric-value" id="head-value">Waiting</div></div>
+        </div>
+        <div class="camera-actions">
+          <div class="action-group">
+            <button class="btn btn-primary" id="camera-toggle"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h7A2.5 2.5 0 0 1 16 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 4 16.5v-9Z" stroke="currentColor" stroke-width="1.7"/><path d="m16 10 4-2v8l-4-2v-4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Start camera</span></button>
+            <button class="btn" id="learn-open"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Teach a sign</button>
+          </div>
+          <span class="privacy-note"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5.5c0 4.3 2.9 8 7 9.5 4.1-1.5 7-5.2 7-9.5V6l-7-3Z" stroke="currentColor" stroke-width="1.7"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Processed locally</span>
+        </div>
+      </article>
+
+      <div class="side-column">
+        <article class="card recognition-card">
+          <div class="recognition-top"><h2>Live transcription</h2><button class="clear-button" id="clear-text">Clear</button></div>
+          <div class="prediction" aria-live="polite">
+            <div class="prediction-label" id="prediction-label"><span></span><span id="prediction-status">Waiting for a sign</span></div>
+            <div class="prediction-text" id="prediction-text">Sign not recognized</div>
+            <div class="prediction-meta" id="prediction-meta">Train a personal sign to begin recognition.</div>
+          </div>
+          <label class="recognized-output-label" for="transcript">Your message <span id="translation-label">English</span></label>
+          <textarea class="output-box" id="transcript" placeholder="Recognized signs and your words will appear here…" aria-label="Recognized signs and message"></textarea>
+          <div class="output-actions">
+            <button class="btn btn-soft" id="speak-text" title="Speak your message"><svg viewBox="0 0 24 24" fill="none"><path d="M4 10v4h4l5 4V6l-5 4H4Zm13-2a6 6 0 0 1 0 8m2-11a10 10 0 0 1 0 14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Speak</button>
+            <button class="btn" id="copy-text"><svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="1.7"/></svg>Copy</button>
+            <button class="btn" id="save-message"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4h12l3 3v13H4V5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 4v5h8V4m-8 16v-7h8v7" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Save</button>
+          </div>
+        </article>
+
+        <article class="card conversation-card">
+          <div class="conversation-head">
+            <div><h2>Two-way conversation</h2><p class="card-sub">Speak or type a reply</p></div>
+            <button class="btn" id="mic-button" title="Start speech-to-text" aria-label="Start speech-to-text"><svg viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="12" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-4 0h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Speak</span></button>
+          </div>
+          <div class="conversation-list" id="conversation-list" aria-live="polite"><div class="empty-conversation" id="empty-conversation">Your saved conversation will appear here.</div></div>
+          <form class="speech-input" id="message-form">
+            <label class="sr-only" for="message-input">Type a message</label>
+            <input id="message-input" placeholder="Type a message…" autocomplete="off">
+            <button class="btn btn-primary" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none"><path d="m4 4 17 8-17 8 3-8-3-8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 12h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+          </form>
+        </article>
+      </div>
+    </section>
+
+    <div class="info-strip" role="note">
+      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      <span><strong>About recognition:</strong> MediaPipe detects hand, face, body-pose and head-motion cues on your device; the personal sign classifier uses hand pose only. This demo includes no pretrained ISL translation dataset, so it recognizes only the signs you teach it and says “Sign not recognized” when unsure. Personal sign examples stay in this browser.</span>
+    </div>
+
+    <section class="below-grid" aria-label="More tools">
+      <article class="card mini-card">
+        <span class="mini-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13Z" stroke="currentColor" stroke-width="1.6"/><path d="M8 8h8m-8 4h8m-8 4h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+        <div style="flex:1"><h3>ISL sign dictionary</h3><p>Browse sign references and the signs you’ve taught.</p></div>
+        <button class="btn" id="dictionary-open">Explore signs</button>
+      </article>
+      <article class="card mini-card">
+        <span class="mini-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5.5c0 4.3 2.9 8 7 9.5 4.1-1.5 7-5.2 7-9.5V6l-7-3Z" stroke="currentColor" stroke-width="1.7"/><path d="M12 8v4m0 3h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+        <div style="flex:1"><h3>Emergency signs</h3><p>Teach an SOS or emergency sign to trigger a visible alert.</p></div>
+        <button class="btn" id="emergency-open">Set up</button>
+      </article>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="learn-modal" role="dialog" aria-modal="true" aria-labelledby="learn-title">
+    <div class="modal">
+      <div class="modal-head"><div><h2 id="learn-title">Teach AccessAble a sign</h2><p>Record several real camera frames for your personal, on-device hand-pose model. Use a consistent hand position and clear lighting.</p></div><button class="close-modal" data-close="learn-modal" aria-label="Close">×</button></div>
+      <form id="learn-form">
+        <label class="field-label" for="sign-label">Sign name or phrase</label>
+        <input class="field-input" id="sign-label" maxlength="36" placeholder="e.g. Thank you" required>
+        <div class="field-row">
+          <div><label class="field-label" for="sign-english">English message</label><input class="field-input" id="sign-english" maxlength="80" placeholder="Thank you" required></div>
+          <div><label class="field-label" for="sign-telugu">Telugu message</label><input class="field-input" id="sign-telugu" maxlength="80" placeholder="ధన్యవాదాలు"></div>
+        </div>
+        <label class="field-label" for="sign-hindi">Hindi message</label>
+        <input class="field-input" id="sign-hindi" maxlength="80" placeholder="धन्यवाद">
+        <p class="field-help">The translations are the words you provide; the app does not auto-translate an ISL sentence.</p>
+        <label class="check-row"><input type="checkbox" id="sign-emergency"> Mark as emergency gesture (shows an on-screen alert)</label>
+        <div class="train-status" id="train-status" aria-live="polite">Start the camera, then capture 24 frames to train this sign.<div class="train-progress"><span id="train-progress"></span></div></div>
+        <div class="modal-actions"><button class="btn" type="button" data-close="learn-modal">Cancel</button><button class="btn btn-primary" type="submit" id="train-button">Capture sign</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="dictionary-modal" role="dialog" aria-modal="true" aria-labelledby="dictionary-title">
+    <div class="modal">
+      <div class="modal-head"><div><h2 id="dictionary-title">Sign dictionary</h2><p>Reference prompts and your locally trained signs. Reference text is informational—not a recognition model.</p></div><button class="close-modal" data-close="dictionary-modal" aria-label="Close">×</button></div>
+      <label class="sr-only" for="dictionary-search">Search signs</label><input class="field-input dictionary-search" id="dictionary-search" placeholder="Search signs…">
+      <div class="sign-list" id="sign-list"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="history-modal" role="dialog" aria-modal="true" aria-labelledby="history-title">
+    <div class="modal">
+      <div class="modal-head"><div><h2 id="history-title">Conversation history</h2><p>Saved messages are stored on this device only.</p></div><button class="close-modal" data-close="history-modal" aria-label="Close">×</button></div>
+      <div class="sign-list" id="history-list"></div>
+      <div class="modal-actions"><button class="btn" id="clear-history">Clear history</button></div>
+    </div>
+  </div>
+
+  <div class="emergency-banner" id="emergency-banner" role="alert"><strong>Emergency gesture detected</strong><span id="emergency-message">Please check in with the signer.</span><button id="dismiss-emergency">Dismiss</button></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    const $ = (selector) => document.querySelector(selector);
+    const video = $("#camera-video");
+    const canvas = $("#landmark-canvas");
+    const ctx = canvas.getContext("2d");
+    const STORE_SIGNS = "accessable-personal-signs-v1";
+    const STORE_HISTORY = "accessable-conversation-history-v1";
+    const dictionary = [
+      { name: "Hello", category: "Greeting", description: "A friendly greeting. Teach the specific ISL sign variant you use." },
+      { name: "Thank you", category: "Courtesy", description: "A polite expression of thanks. Regional signing may vary." },
+      { name: "Yes", category: "Everyday", description: "An affirmative response. Add your own signed version to recognize it." },
+      { name: "No", category: "Everyday", description: "A negative response. Add your own signed version to recognize it." },
+      { name: "Help", category: "Essential", description: "A request for help. Train and verify an agreed sign with your communication partner." },
+      { name: "Water", category: "Everyday", description: "A request for water. Teach the sign in your own signing style." }
+    ];
+    const connections = [
+      [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+      [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]
+    ];
+    const poseConnections = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24]];
+    let handsTask, faceTask, poseTask, cameraStream, rafId;
+    let running = false, initializing = false, lastFrameTime = 0, lastPrediction = "";
+    let stableLabel = "", stableFrames = 0, lastCommitAt = 0, activeEmergencySign = "";
+    let previousNose = null, headMovementUntil = 0;
+    let trainingTimer = null, trainingFrames = [], streamFacing = "user";
+    let signs = readStore(STORE_SIGNS, []);
+    let history = readStore(STORE_HISTORY, []);
+    let mirrored = true;
+    let toastTimer;
+
+    function readStore(key, fallback) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || "null");
+        return parsed ?? fallback;
+      } catch (error) {
+        console.warn(`Could not read ${key} from local storage.`, error);
+        return fallback;
+      }
+    }
+    function persist(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (error) {
+        console.error(`Could not save ${key} to local storage.`, error);
+        showToast("Your browser could not save this locally. Check storage permissions or available space.");
+        return false;
+      }
+    }
+    function showToast(message) {
+      const toast = $("#toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 3300);
+    }
+    function setStatus(message, isError = false) {
+      $("#detector-status").textContent = message;
+      $("#detector-status").style.color = isError ? "#ffc0ab" : "";
+    }
+    function openModal(id) {
+      $(`#${id}`).classList.add("open");
+      const focusable = $(`#${id} input, #${id} button`);
+      focusable?.focus();
+    }
+    function closeModal(id) {
+      $(`#${id}`).classList.remove("open");
+      if (id === "learn-modal" && trainingTimer) stopTraining("Training cancelled.");
+    }
+    document.querySelectorAll("[data-close]").forEach((button) => button.addEventListener("click", () => closeModal(button.dataset.close)));
+    document.querySelectorAll(".modal-backdrop").forEach((backdrop) => backdrop.addEventListener("click", (event) => {
+      if (event.target === backdrop) closeModal(backdrop.id);
+    }));
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach((modal) => closeModal(modal.id));
+    });
+
+    function updateLanguageLabel() {
+      const language = $("#output-language").value;
+      $("#translation-label").textContent = language === "te-IN" ? "Telugu" : language === "hi-IN" ? "Hindi" : "English";
+    }
+    $("#output-language").addEventListener("change", updateLanguageLabel);
+
+    async function loadLandmarkModels() {
+      const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");
+      const files = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+      const base = "https://storage.googleapis.com/mediapipe-models";
+      const options = { runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: .55, minHandPresenceConfidence: .5, minTrackingConfidence: .5 };
+      const [hand, face, pose] = await Promise.all([
+        vision.HandLandmarker.createFromOptions(files, { ...options, baseOptions: { modelAssetPath: `${base}/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`, delegate: "CPU" } }),
+        vision.FaceLandmarker.createFromOptions(files, { runningMode: "VIDEO", numFaces: 1, outputFaceBlendshapes: true, minFaceDetectionConfidence: .5, minTrackingConfidence: .5, baseOptions: { modelAssetPath: `${base}/face_landmarker/face_landmarker/float16/1/face_landmarker.task`, delegate: "CPU" } }),
+        vision.PoseLandmarker.createFromOptions(files, { runningMode: "VIDEO", numPoses: 1, minPoseDetectionConfidence: .5, minTrackingConfidence: .5, baseOptions: { modelAssetPath: `${base}/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task`, delegate: "CPU" } })
+      ]);
+      return { hand, face, pose };
+    }
+
+    async function startCamera() {
+      if (running || initializing) return;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        showToast("Camera access needs a secure context (HTTPS or localhost) and a browser that supports webcam video.");
+        setStatus("Camera API unavailable", true);
+        return;
+      }
+      initializing = true;
+      $("#camera-toggle").disabled = true;
+      $("#camera-toggle span").textContent = "Connecting…";
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: streamFacing, width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+        video.srcObject = cameraStream;
+        await video.play();
+        setStatus("Loading on-device landmark models…");
+        ({ hand: handsTask, face: faceTask, pose: poseTask } = await loadLandmarkModels());
+        running = true;
+        $("#camera-stage").classList.add("active");
+        $("#live-state").classList.add("on");
+        $("#live-label").textContent = "Camera on";
+        $("#camera-toggle span").textContent = "Stop camera";
+        $("#camera-toggle svg").innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.8"/>';
+        $("#camera-hint").textContent = "Landmarks are detected locally on this device";
+        setStatus("Landmarks active · on-device");
+        rafId = requestAnimationFrame(processFrame);
+      } catch (error) {
+        console.error("Could not start camera or load MediaPipe models.", error);
+        stopCamera();
+        const reason = error.name === "NotAllowedError" ? "Allow camera access in your browser, then try again." :
+          error.name === "NotFoundError" ? "No camera was found. Connect a camera and try again." :
+          error.name === "NotReadableError" ? "The camera is in use by another app. Close it and try again." :
+          "Could not load the camera or landmark models. Check your connection and try again.";
+        showToast(reason);
+        setStatus("Could not start · retry", true);
+        $("#camera-toggle span").textContent = "Retry camera";
+      } finally {
+        initializing = false;
+        $("#camera-toggle").disabled = false;
+      }
+    }
+    function stopCamera() {
+      running = false;
+      cancelAnimationFrame(rafId);
+      if (trainingTimer) stopTraining("Camera stopped. Start it again to train this sign.");
+      if (cameraStream) cameraStream.getTracks().forEach((track) => track.stop());
+      cameraStream = null;
+      video.srcObject = null;
+      if (handsTask) handsTask.close();
+      if (faceTask) faceTask.close();
+      if (poseTask) poseTask.close();
+      handsTask = faceTask = poseTask = null;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      $("#camera-stage").classList.remove("active");
+      $("#live-state").classList.remove("on");
+      $("#live-label").textContent = "Camera off";
+      $("#camera-toggle span").textContent = "Start camera";
+      $("#camera-toggle svg").innerHTML = '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h7A2.5 2.5 0 0 1 16 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 4 16.5v-9Z" stroke="currentColor" stroke-width="1.7"/><path d="m16 10 4-2v8l-4-2v-4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>';
+      $("#camera-hint").textContent = "Position your hands clearly in the frame";
+      $("#hands-value").textContent = $("#face-value").textContent = $("#pose-value").textContent = $("#expression-value").textContent = $("#head-value").textContent = "Waiting";
+      setStatus("Ready when you are");
+    }
+    $("#camera-toggle").addEventListener("click", () => running ? stopCamera() : startCamera());
+    $("#flip-camera").addEventListener("click", async () => {
+      mirrored = !mirrored;
+      video.style.transform = mirrored ? "scaleX(-1)" : "none";
+      canvas.style.transform = mirrored ? "scaleX(-1)" : "none";
+      if (!running) return;
+      const nextFacing = streamFacing === "user" ? "environment" : "user";
+      streamFacing = nextFacing;
+      stopCamera();
+      await startCamera();
+    });
+
+    function sizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
+      return { width: rect.width, height: rect.height, dpr };
+    }
+    function drawLandmarks(result, faceResult, poseResult) {
+      const { width, height, dpr } = sizeCanvas();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const drawLine = (points, links, color, lineWidth = 2) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        links.forEach(([a, b]) => {
+          if (!points[a] || !points[b]) return;
+          ctx.moveTo(points[a].x * width, points[a].y * height);
+          ctx.lineTo(points[b].x * width, points[b].y * height);
+        });
+        ctx.stroke();
+        points.forEach((point) => {
+          ctx.beginPath();
+          ctx.fillStyle = color;
+          ctx.arc(point.x * width, point.y * height, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      };
+      (poseResult.landmarks || []).forEach((pose) => drawLine(pose, poseConnections, "rgba(199,240,106,.8)", 1.4));
+      (result.landmarks || []).forEach((hand) => drawLine(hand, connections, "#c7f06a", 2.3));
+      (faceResult.faceLandmarks || []).forEach((face) => {
+        [33, 133, 263, 362, 1, 61, 291].forEach((index) => {
+          const point = face[index];
+          if (!point) return;
+          ctx.beginPath();
+          ctx.fillStyle = "rgba(237,137,95,.85)";
+          ctx.arc(point.x * width, point.y * height, 2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+      ctx.restore();
+    }
+    function readExpression(faceResult) {
+      const categories = faceResult.faceBlendshapes?.[0]?.categories || [];
+      if (!categories.length) return "Not visible";
+      const scores = Object.fromEntries(categories.map((item) => [item.categoryName, item.score]));
+      const smile = Math.max(scores.mouthSmileLeft || 0, scores.mouthSmileRight || 0);
+      const open = scores.jawOpen || 0;
+      const brows = Math.max(scores.browInnerUp || 0, scores.browOuterUpLeft || 0, scores.browOuterUpRight || 0);
+      if (smile > .58) return "Smile";
+      if (open > .58) return "Mouth open";
+      if (brows > .62) return "Brows raised";
+      return "Detected";
+    }
+    function processFrame(timestamp) {
+      if (!running || video.readyState < 2) {
+        rafId = requestAnimationFrame(processFrame);
+        return;
+      }
+      if (timestamp - lastFrameTime < 65) {
+        rafId = requestAnimationFrame(processFrame);
+        return;
+      }
+      lastFrameTime = timestamp;
+      try {
+        const handResult = handsTask.detectForVideo(video, timestamp);
+        const faceResult = faceTask.detectForVideo(video, timestamp);
+        const poseResult = poseTask.detectForVideo(video, timestamp);
+        drawLandmarks(handResult, faceResult, poseResult);
+        const handCount = handResult.landmarks?.length || 0;
+        $("#hands-value").textContent = handCount ? `${handCount} detected` : "No hands";
+        $("#face-value").textContent = faceResult.faceLandmarks?.length ? "Detected" : "Not visible";
+        const visiblePose = poseResult.landmarks?.[0]?.filter((point) => point.visibility > .45).length || 0;
+        $("#pose-value").textContent = visiblePose >= 4 ? "Detected" : "Not visible";
+        $("#expression-value").textContent = readExpression(faceResult);
+        const nose = faceResult.faceLandmarks?.[0]?.[1];
+        if (nose && previousNose && Math.hypot(nose.x - previousNose.x, nose.y - previousNose.y) > .02) headMovementUntil = timestamp + 450;
+        previousNose = nose ? { x: nose.x, y: nose.y } : null;
+        $("#head-value").textContent = nose ? (timestamp < headMovementUntil ? "Moving" : "Detected") : "Not visible";
+        const vector = handResult.landmarks?.[0] ? handVector(handResult.landmarks[0]) : null;
+        processPrediction(vector, timestamp);
+        if (trainingTimer && vector) collectTrainingFrame(vector);
+      } catch (error) {
+        console.error("Landmark inference failed.", error);
+        stopCamera();
+        setStatus("Detection paused · restart camera", true);
+        showToast("Live landmark detection stopped unexpectedly. Restart the camera to try again.");
+        return;
+      }
+      rafId = requestAnimationFrame(processFrame);
+    }
+
+    function handVector(points) {
+      if (!points || points.length < 21) return null;
+      const wrist = points[0];
+      const palmScale = Math.hypot(points[9].x - wrist.x, points[9].y - wrist.y);
+      if (!palmScale) return null;
+      return points.flatMap((point) => [
+        (point.x - wrist.x) / palmScale,
+        (point.y - wrist.y) / palmScale,
+        (point.z - wrist.z) / palmScale
+      ]);
+    }
+    function distance(a, b) {
+      let sum = 0;
+      for (let i = 0; i < a.length; i += 1) sum += (a[i] - b[i]) ** 2;
+      return Math.sqrt(sum / a.length);
+    }
+    function classify(vector) {
+      if (!vector || !signs.length) return null;
+      const ranked = signs.map((sign) => ({
+        sign,
+        score: Math.min(...sign.samples.map((sample) => distance(vector, sample)))
+      })).sort((a, b) => a.score - b.score);
+      const best = ranked[0];
+      const threshold = .24;
+      if (best.score > threshold || (ranked[1] && ranked[1].score - best.score < .018)) return null;
+      return { sign: best.sign, confidence: Math.max(0, Math.min(99, Math.round((1 - best.score / threshold) * 100))) };
+    }
+    function processPrediction(vector, timestamp) {
+      const match = classify(vector);
+      if (!match) {
+        stableLabel = "";
+        stableFrames = 0;
+        activeEmergencySign = "";
+        $("#prediction-label").classList.remove("recognized");
+        $("#prediction-text").classList.remove("recognized");
+        $("#prediction-status").textContent = signs.length ? "No confident match" : "No trained signs";
+        $("#prediction-text").textContent = "Sign not recognized";
+        $("#prediction-meta").textContent = signs.length ? "Try again with a steady hand pose." : "Teach a personal sign to begin recognition.";
+        return;
+      }
+      const key = match.sign.id;
+      if (stableLabel === key) stableFrames += 1;
+      else { stableLabel = key; stableFrames = 1; }
+      $("#prediction-label").classList.add("recognized");
+      $("#prediction-text").classList.add("recognized");
+      $("#prediction-status").textContent = stableFrames >= 4 ? "Sign recognized" : "Checking sign…";
+      $("#prediction-text").textContent = match.sign.name;
+      $("#prediction-meta").textContent = `${match.confidence}% match · your personal sign model`;
+      if (match.sign.emergency && stableFrames >= 6 && activeEmergencySign !== key) {
+        activeEmergencySign = key;
+        triggerEmergency(match.sign);
+      } else if (!match.sign.emergency) {
+        activeEmergencySign = "";
+      }
+      if (stableFrames >= 5 && (lastPrediction !== key || timestamp - lastCommitAt > 2300)) {
+        appendRecognized(match.sign);
+        lastPrediction = key;
+        lastCommitAt = timestamp;
+      }
+    }
+    function translatedText(sign) {
+      const lang = $("#output-language").value;
+      if (lang === "te-IN") return sign.telugu || sign.english || sign.name;
+      if (lang === "hi-IN") return sign.hindi || sign.english || sign.name;
+      return sign.english || sign.name;
+    }
+    function appendRecognized(sign) {
+      const text = translatedText(sign);
+      const transcript = $("#transcript");
+      transcript.value = `${transcript.value.trim()}${transcript.value.trim() ? " " : ""}${text}`;
+      transcript.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    function triggerEmergency(sign) {
+      $("#emergency-message").textContent = `${translatedText(sign)} · Please check in with the signer.`;
+      $("#emergency-banner").classList.add("show");
+      if ("vibrate" in navigator) navigator.vibrate([180, 80, 180]);
+    }
+    $("#dismiss-emergency").addEventListener("click", () => $("#emergency-banner").classList.remove("show"));
+
+    function stopTraining(message) {
+      clearInterval(trainingTimer);
+      trainingTimer = null;
+      $("#train-button").disabled = false;
+      $("#train-button").textContent = "Capture sign";
+      if (message) $("#train-status").firstChild.textContent = message;
+    }
+    function collectTrainingFrame(vector) {
+      if (trainingFrames.length >= 24) return;
+      trainingFrames.push(vector);
+      const percent = Math.round(trainingFrames.length / 24 * 100);
+      $("#train-progress").style.width = `${percent}%`;
+      $("#train-status").firstChild.textContent = `Learning your hand pose… ${trainingFrames.length} of 24 clear frames captured.`;
+      if (trainingFrames.length < 24) return;
+      const name = $("#sign-label").value.trim();
+      const english = $("#sign-english").value.trim();
+      if (!name || !english) {
+        stopTraining("Enter a sign name and English message before training.");
+        showToast("Add a sign name and English message first.");
+        return;
+      }
+      const sign = {
+        id: crypto.randomUUID(),
+        name,
+        english,
+        telugu: $("#sign-telugu").value.trim(),
+        hindi: $("#sign-hindi").value.trim(),
+        emergency: $("#sign-emergency").checked,
+        samples: trainingFrames
+      };
+      const next = signs.filter((item) => item.name.toLowerCase() !== name.toLowerCase());
+      next.push(sign);
+      if (persist(STORE_SIGNS, next)) {
+        signs = next;
+        renderSigns();
+        stopTraining(`“${name}” learned from 24 camera frames and saved only in this browser.`);
+        $("#train-progress").style.width = "100%";
+        $("#train-button").textContent = "Sign learned";
+        showToast(`“${name}” is ready for local recognition.`);
+        lastPrediction = "";
+      } else {
+        stopTraining("Could not save this sign. Check browser storage.");
+      }
+    }
+    function beginTraining() {
+      if (!running) {
+        showToast("Start the camera before capturing a sign.");
+        return;
+      }
+      const name = $("#sign-label").value.trim();
+      const english = $("#sign-english").value.trim();
+      if (!name || !english) {
+        showToast("Enter a sign name and English message first.");
+        $("#sign-label").focus();
+        return;
+      }
+      trainingFrames = [];
+      $("#train-progress").style.width = "0%";
+      $("#train-button").disabled = true;
+      $("#train-button").textContent = "Capturing…";
+      $("#train-status").firstChild.textContent = "Hold one clear hand pose in frame. Capturing 24 real-time landmark samples…";
+      trainingTimer = setInterval(() => {
+        if (!running) stopTraining("Camera stopped. Start it again to train this sign.");
+        else if (trainingFrames.length === 0) $("#train-status").firstChild.textContent = "Looking for a visible hand… keep your pose in frame.";
+      }, 800);
+    }
+    $("#learn-open").addEventListener("click", () => openModal("learn-modal"));
+    $("#learn-form").addEventListener("submit", (event) => { event.preventDefault(); beginTraining(); });
+
+    function renderSigns(search = "") {
+      const list = $("#sign-list");
+      const query = search.trim().toLowerCase();
+      const items = [
+        ...dictionary.map((item) => ({ ...item, trained: false })),
+        ...signs.map((item) => ({ ...item, category: item.emergency ? "Emergency · trained" : "Your trained sign", description: `${item.english}${item.telugu ? ` · ${item.telugu}` : ""}${item.hindi ? ` · ${item.hindi}` : ""}`, trained: true }))
+      ].filter((item) => `${item.name} ${item.category} ${item.description}`.toLowerCase().includes(query));
+      list.replaceChildren();
+      if (!items.length) {
+        const empty = document.createElement("div");
+        empty.className = "sign-list-empty";
+        empty.textContent = "No signs match your search.";
+        list.append(empty);
+        return;
+      }
+      items.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "sign-item";
+        const info = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = item.name;
+        const description = document.createElement("p");
+        description.textContent = item.description;
+        info.append(name, description);
+        const category = document.createElement("span");
+        category.className = "sign-category";
+        category.textContent = item.category;
+        row.append(info, category);
+        list.append(row);
+      });
+    }
+    $("#dictionary-search").addEventListener("input", (event) => renderSigns(event.target.value));
+    $("#dictionary-open").addEventListener("click", () => { renderSigns(); openModal("dictionary-modal"); });
+    $("#nav-dictionary").addEventListener("click", () => { renderSigns(); openModal("dictionary-modal"); });
+    $("#nav-workspace").addEventListener("click", () => { $("#camera-toggle").focus(); });
+
+    function renderHistory() {
+      const list = $("#history-list");
+      list.replaceChildren();
+      if (!history.length) {
+        const empty = document.createElement("div");
+        empty.className = "sign-list-empty";
+        empty.textContent = "No saved messages yet. Save a transcript to keep it here.";
+        list.append(empty);
+        return;
+      }
+      [...history].reverse().forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "sign-item";
+        const info = document.createElement("div");
+        const message = document.createElement("strong");
+        message.textContent = item.text;
+        const date = document.createElement("p");
+        date.textContent = new Date(item.time).toLocaleString();
+        info.append(message, date);
+        const add = document.createElement("button");
+        add.className = "btn";
+        add.textContent = "Use";
+        add.addEventListener("click", () => {
+          $("#transcript").value = item.text;
+          closeModal("history-modal");
+        });
+        row.append(info, add);
+        list.append(row);
+      });
+    }
+    $("#nav-history").addEventListener("click", () => { renderHistory(); openModal("history-modal"); });
+    $("#save-message").addEventListener("click", () => {
+      const text = $("#transcript").value.trim();
+      if (!text) { showToast("Add a sign or message before saving."); return; }
+      const next = [...history, { text, time: new Date().toISOString() }].slice(-50);
+      if (persist(STORE_HISTORY, next)) {
+        history = next;
+        renderConversation();
+        showToast("Message saved on this device.");
+      }
+    });
+    $("#clear-history").addEventListener("click", () => {
+      if (!history.length) return;
+      history = [];
+      if (persist(STORE_HISTORY, history)) {
+        renderHistory();
+        renderConversation();
+        showToast("Conversation history cleared.");
+      }
+    });
+    $("#clear-text").addEventListener("click", () => { $("#transcript").value = ""; lastPrediction = ""; });
+    $("#copy-text").addEventListener("click", async () => {
+      const text = $("#transcript").value.trim();
+      if (!text) { showToast("There is no message to copy yet."); return; }
+      try { await navigator.clipboard.writeText(text); showToast("Message copied."); }
+      catch (error) { console.error("Could not write to the clipboard.", error); showToast("Clipboard access is unavailable. Select and copy the message manually."); }
+    });
+    $("#speak-text").addEventListener("click", () => {
+      const text = $("#transcript").value.trim();
+      if (!text) { showToast("Add a message before speaking it."); return; }
+      if (!("speechSynthesis" in window)) { showToast("Text-to-speech is not supported in this browser."); return; }
+      speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = $("#output-language").value;
+      speechSynthesis.speak(utterance);
+    });
+    $("#message-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = $("#message-input");
+      const text = input.value.trim();
+      if (!text) return;
+      history = [...history, { text, time: new Date().toISOString(), incoming: true }].slice(-50);
+      if (persist(STORE_HISTORY, history)) {
+        addConversationMessage(text, true);
+        input.value = "";
+      }
+    });
+    function addConversationMessage(text, incoming = false, time = new Date().toISOString()) {
+      $("#empty-conversation")?.remove();
+      const message = document.createElement("div");
+      message.className = "message";
+      message.style.alignSelf = incoming ? "flex-start" : "flex-end";
+      message.style.background = incoming ? "#f1f3f1" : "";
+      message.textContent = text;
+      const stamp = document.createElement("time");
+      stamp.textContent = new Date(time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      message.append(stamp);
+      $("#conversation-list").append(message);
+      $("#conversation-list").scrollTop = $("#conversation-list").scrollHeight;
+    }
+    function renderConversation() {
+      const list = $("#conversation-list");
+      list.replaceChildren();
+      if (!history.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-conversation";
+        empty.id = "empty-conversation";
+        empty.textContent = "Your saved conversation will appear here.";
+        list.append(empty);
+        return;
+      }
+      history.slice(-8).forEach((item) => addConversationMessage(item.text, !!item.incoming, item.time));
+    }
+    renderConversation();
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.onresult = (event) => {
+        const text = event.results?.[0]?.[0]?.transcript?.trim();
+        if (!text) return;
+        $("#message-input").value = text;
+        $("#message-input").focus();
+        showToast("Speech recognized. Review your message and send it.");
+      };
+      recognition.onerror = (event) => {
+        const messages = {
+          "not-allowed": "Allow microphone access to use speech-to-text.",
+          "no-speech": "No speech detected. Try again.",
+          "audio-capture": "No microphone was found."
+        };
+        showToast(messages[event.error] || `Speech recognition ended: ${event.error}.`);
+      };
+      recognition.onend = () => { $("#mic-button").classList.remove("btn-soft"); $("#mic-button").querySelector("span").textContent = "Speak"; };
+      $("#mic-button").addEventListener("click", () => {
+        try {
+          recognition.lang = $("#output-language").value;
+          recognition.start();
+          $("#mic-button").classList.add("btn-soft");
+          $("#mic-button").querySelector("span").textContent = "Listening…";
+        } catch (error) {
+          console.error("Could not start speech recognition.", error);
+          showToast("Speech recognition is already active. Finish speaking or try again shortly.");
+        }
+      });
+    } else {
+      $("#mic-button").addEventListener("click", () => showToast("Speech-to-text is not available in this browser. Try a recent version of Chrome or Edge."));
+    }
+    $("#emergency-open").addEventListener("click", () => {
+      $("#sign-label").value = "SOS";
+      $("#sign-english").value = "SOS";
+      $("#sign-emergency").checked = true;
+      openModal("learn-modal");
+    });
+    window.addEventListener("beforeunload", stopCamera);
+  </script>
+</body>
+</html>
